@@ -63,7 +63,7 @@ absl::Status ObjectReader::ReadNonConstantTensor(
     // RESEARCH_MODIFICATION: START: ignore quant/dequant tasks if is_io_tensor is set.
     // This relies on flags being set in model_build.cc: PrecreateInputTensors() and
     // PrecreateOutputTensors() function calls.
-    if ((! is_io_tensor) && ((tflite_tensor->type == kTfLiteInt8 ||
+    if (false && ((tflite_tensor->type == kTfLiteInt8 ||
          tflite_tensor->type == kTfLiteUInt8) &&
         quant_conversion_map)) {
     // RESEARCH_MODIFICATION: END
