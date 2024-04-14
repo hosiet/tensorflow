@@ -66,8 +66,13 @@ std::string GetCastKernelCodeInt8Variant(const OperationDef& op_def,
      absl::Substitute(conversion, "src_value") + ";\n";
   if (op_def.dst_tensors[0].GetDataType() == tflite::gpu::DataType::UINT8) {
     c += "  uint4 result_final = convert_uint4(result);\n";
-  } else {
+  } else if (op_def.dst_tensors[0].GetDataType() == tflite::gpu::DataType::INT8) {
     c += "  int4 result_final = convert_int4(result);\n";
+  } else if (op_def.dst_tensors[0].GetDataType() == tflite::gpu::DataType::FLOAT32) {
+    c += "  float4 result_final = convert_float4(result);\n";
+  } else {
+    // SHOULD NOT HAPPEN
+    c += "  float4 result_final = convert_float4(result);\n";
   }
   c += "  args.dst_tensor.Write(result_final, " + coords + ");\n";
   c += "}\n";
@@ -80,9 +85,11 @@ GPUOperation CreateCast(const OperationDef& definition,
                         const GpuInfo& gpu_info) {
   ElementwiseDescriptor op_desc;
 
-  // RESEARCH_MODIFICATION: START: Use old Cast impl instead of elementwise for (u)int8 dst_tensor
+  // RESEARCH_MODIFICATION: START: Use old Cast impl instead of elementwise for (u)int8+f32 dst_tensor
   if ((definition.dst_tensors[0].GetDataType() == tflite::gpu::DataType::UINT8) ||
-       definition.dst_tensors[0].GetDataType() == tflite::gpu::DataType::INT8) {
+      (definition.dst_tensors[0].GetDataType() == tflite::gpu::DataType::INT8)  ||
+      (definition.dst_tensors[0].GetDataType() == tflite::gpu::DataType::FLOAT32)
+      ) {
     // use the old implementation before b6d753d4af8de0a30a15faad5aef54f770337e18
     GPUOperation op(definition);
     op.AddSrcTensor("src_tensor", definition.src_tensors[0]);
